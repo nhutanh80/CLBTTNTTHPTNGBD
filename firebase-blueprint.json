@@ -1,0 +1,204 @@
+{
+  "entities": {
+    "Activity": {
+      "title": "Activity",
+      "description": "Bài viết hoạt động, sự kiện hoặc bản tin của CLB Tin Học THPT Nguyễn Trãi - Bình Dương.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string",
+          "description": "Tiêu đề hoạt động",
+          "minLength": 4,
+          "maxLength": 140
+        },
+        "summary": {
+          "type": "string",
+          "description": "Tóm tắt ngắn hiển thị trên thẻ bài",
+          "minLength": 10,
+          "maxLength": 320
+        },
+        "content": {
+          "type": "string",
+          "description": "Nội dung chi tiết của hoạt động",
+          "minLength": 20,
+          "maxLength": 5000
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Workshop", "Offline", "Teambuilding", "Cuộc thi", "Thông báo"],
+          "description": "Phân loại hoạt động"
+        },
+        "schoolYear": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{4}$",
+          "description": "Năm học (ví dụ 2025-2026)",
+          "maxLength": 9
+        },
+        "eventDate": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Ngày diễn ra định dạng YYYY-MM-DD",
+          "maxLength": 10
+        },
+        "location": {
+          "type": "string",
+          "description": "Địa điểm tổ chức",
+          "maxLength": 160
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Đường dẫn ảnh minh họa hoạt động (URL hợp lệ hoặc đường dẫn tài nguyên nội bộ)",
+          "maxLength": 600
+        },
+        "authorId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID người đăng bài",
+          "maxLength": 128
+        },
+        "authorName": {
+          "type": "string",
+          "description": "Tên hiển thị người đăng",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Ghim làm điểm nhấn mới nhất trên trang chủ"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời gian tạo do máy chủ cấp"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời gian cập nhật do máy chủ cấp"
+        }
+      },
+      "required": [
+        "title",
+        "summary",
+        "content",
+        "category",
+        "schoolYear",
+        "eventDate",
+        "location",
+        "imageUrl",
+        "authorId",
+        "authorName",
+        "featured",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClubConfig": {
+      "title": "ClubConfig",
+      "description": "Cấu hình liên kết ngoài (Google Forms đăng ký, Drive tài liệu, album ảnh, mạng xã hội) của câu lạc bộ.",
+      "type": "object",
+      "properties": {
+        "registrationFormUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Đường dẫn Google Forms đăng ký"
+        },
+        "driveResourcesUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Đường dẫn thư mục Google Drive tài liệu chung"
+        },
+        "driveAlbumUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Đường dẫn Google Drive album ảnh/video"
+        },
+        "youtubeVideoUrl": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Đường dẫn video YouTube giới thiệu"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Email chính thức CLB"
+        },
+        "fanpageUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Đường dẫn Facebook Fanpage"
+        },
+        "zaloUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Đường dẫn nhóm Zalo CLB"
+        },
+        "meetingSchedule": {
+          "type": "string",
+          "maxLength": 180,
+          "description": "Lịch sinh hoạt định kỳ"
+        },
+        "meetingRoom": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Phòng máy / địa điểm sinh hoạt"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Thời gian cập nhật cấu hình"
+        },
+        "updatedBy": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128,
+          "description": "UID quản trị viên cập nhật"
+        }
+      },
+      "required": [
+        "registrationFormUrl",
+        "driveResourcesUrl",
+        "driveAlbumUrl",
+        "youtubeVideoUrl",
+        "email",
+        "fanpageUrl",
+        "zaloUrl",
+        "meetingSchedule",
+        "meetingRoom",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Danh sách UID quản trị viên Ban Chủ nhiệm.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/Activity" },
+      "description": "Danh sách các bài đăng hoạt động, sự kiện công khai của CLB Tin Học."
+    },
+    "/settings/{configId}": {
+      "schema": { "$ref": "#/entities/ClubConfig" },
+      "description": "Cấu hình đường dẫn Google Forms, Drive, Fanpage và lịch sinh hoạt (chỉ dùng tài liệu clubConfig)."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Hồ sơ quyền quản trị viên Ban Chủ nhiệm (chỉ đọc bởi chính chủ hoặc admin, không ghi từ client)."
+    }
+  }
+}

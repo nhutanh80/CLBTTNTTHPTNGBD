@@ -1,0 +1,6 @@
+{
+  "name": "CLB Tin Học THPT Nguyễn Trãi",
+  "description": "Website chính thức giới thiệu hoạt động, lịch sinh hoạt, dự án, thành tích, tài liệu học tập và đăng ký tham gia Câu lạc bộ Tin Học trường THPT Nguyễn Trãi - Bình Dương.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

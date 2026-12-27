@@ -1,0 +1,168 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'nnhutanh80@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidUrlOrLocalPath(val, maxLen) {
+      return val is string
+        && val.size() <= maxLen
+        && (
+          val == '' ||
+          val.matches('^https://.*') ||
+          val.matches('^http://.*') ||
+          val.matches('^/src/assets/images/.*')
+        );
+    }
+
+    // Validation blueprint: Activity
+    function isValidActivity(data) {
+      return data.keys().hasAll([
+          'title', 'summary', 'content', 'category', 'schoolYear',
+          'eventDate', 'location', 'imageUrl', 'authorId', 'authorName',
+          'featured', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'summary', 'content', 'category', 'schoolYear',
+          'eventDate', 'location', 'imageUrl', 'authorId', 'authorName',
+          'featured', 'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 4 && data.title.size() <= 140
+        && data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 320
+        && data.content is string && data.content.size() >= 20 && data.content.size() <= 5000
+        && data.category is string && data.category in ['Workshop', 'Offline', 'Teambuilding', 'Cuộc thi', 'Thông báo']
+        && data.schoolYear is string && data.schoolYear.size() <= 9 && data.schoolYear.matches('^[0-9]{4}-[0-9]{4}$')
+        && data.eventDate is string && data.eventDate.size() <= 10 && data.eventDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.location is string && data.location.size() <= 160
+        && isValidUrlOrLocalPath(data.imageUrl, 600)
+        && data.authorId is string && isValidId(data.authorId)
+        && data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 80
+        && data.featured is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation blueprint: ClubConfig
+    function isValidClubConfig(data) {
+      return data.keys().hasAll([
+          'registrationFormUrl', 'driveResourcesUrl', 'driveAlbumUrl', 'youtubeVideoUrl',
+          'email', 'fanpageUrl', 'zaloUrl', 'meetingSchedule', 'meetingRoom',
+          'updatedAt', 'updatedBy'
+        ])
+        && data.keys().hasOnly([
+          'registrationFormUrl', 'driveResourcesUrl', 'driveAlbumUrl', 'youtubeVideoUrl',
+          'email', 'fanpageUrl', 'zaloUrl', 'meetingSchedule', 'meetingRoom',
+          'updatedAt', 'updatedBy'
+        ])
+        && isValidUrlOrLocalPath(data.registrationFormUrl, 500)
+        && isValidUrlOrLocalPath(data.driveResourcesUrl, 500)
+        && isValidUrlOrLocalPath(data.driveAlbumUrl, 500)
+        && isValidUrlOrLocalPath(data.youtubeVideoUrl, 500)
+        && data.email is string && data.email.size() <= 120
+        && isValidUrlOrLocalPath(data.fanpageUrl, 300)
+        && isValidUrlOrLocalPath(data.zaloUrl, 300)
+        && data.meetingSchedule is string && data.meetingSchedule.size() <= 180
+        && data.meetingRoom is string && data.meetingRoom.size() <= 160
+        && data.updatedAt is timestamp
+        && data.updatedBy is string && isValidId(data.updatedBy);
+    }
+
+    // Public club activities feed (non-PII content)
+    match /activities/{activityId} {
+      allow get: if isValidId(activityId);
+      allow list: if resource.data.category in ['Workshop', 'Offline', 'Teambuilding', 'Cuộc thi', 'Thông báo'];
+
+      allow create: if isVerified()
+        && isValidId(activityId)
+        && isValidActivity(incoming())
+        && incoming().authorId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (incoming().featured == false || isAdmin());
+
+      allow update: if isVerified()
+        && isValidId(activityId)
+        && isValidActivity(incoming())
+        && incoming().authorId == existing().authorId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'summary', 'content', 'category', 'schoolYear',
+            'eventDate', 'location', 'imageUrl', 'authorName', 'featured', 'updatedAt'
+          ])) ||
+          (existing().authorId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'summary', 'content', 'category', 'schoolYear',
+            'eventDate', 'location', 'imageUrl', 'updatedAt'
+          ]))
+        );
+
+      allow delete: if isVerified()
+        && isValidId(activityId)
+        && (existing().authorId == request.auth.uid || isAdmin());
+    }
+
+    // Club external links and schedule configuration
+    match /settings/{configId} {
+      allow get: if isValidId(configId) && configId == 'clubConfig';
+      allow list: if false;
+
+      allow create: if isAdmin()
+        && isValidId(configId)
+        && configId == 'clubConfig'
+        && isValidClubConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(configId)
+        && configId == 'clubConfig'
+        && isValidClubConfig(incoming())
+        && incoming().updatedBy == request.auth.uid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'registrationFormUrl', 'driveResourcesUrl', 'driveAlbumUrl', 'youtubeVideoUrl',
+          'email', 'fanpageUrl', 'zaloUrl', 'meetingSchedule', 'meetingRoom',
+          'updatedAt', 'updatedBy'
+        ]);
+
+      allow delete: if false;
+    }
+
+    // Admin role documents (managed out-of-band in Firebase Console)
+    match /admins/{adminId} {
+      allow get: if isVerified() && isValidId(adminId) && (request.auth.uid == adminId || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}
